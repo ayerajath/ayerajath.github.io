@@ -442,8 +442,6 @@
 @media (max-width: 600px) {
   .page {
     padding-top: 48px;
-    /* Closed popover cards must not make the page wider than the phone. */
-    overflow-x: clip;
   }
   .hero-line {
     margin-top: 36px;

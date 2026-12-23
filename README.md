@@ -37,13 +37,6 @@ npm run dev
 
 The application will be available at `http://localhost:3000`
 
-### Bend this site
-
-Visitors can reshape the site and play the homepage as a platform game. It is on
-by default. To turn it off on the live site, set the repository variable
-`VITE_FLAG_BEND` to `false` and re-run the deploy workflow. The code is in
-`src/bend`; `npm test` checks the recipe format, share links and typed phrases.
-
 ### Building for Production
 
 ```bash
