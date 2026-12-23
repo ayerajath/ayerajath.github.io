@@ -8,6 +8,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   // dropped from the bundle. See src/lib/flags.js.
   define: {
     __FLAG_WORKLOG__: JSON.stringify(process.env.VITE_FLAG_WORKLOG === 'true'),
+    __FLAG_BEND__: JSON.stringify(process.env.VITE_FLAG_BEND !== 'false'),
   },
   esbuild: {
     loader: "jsx",
