@@ -5,6 +5,7 @@ import { formatDate, getPosts } from '../lib/posts.js';
 import { getLog } from '../lib/log.js';
 import { featured } from '../data/featured.js';
 import LogList from './LogList.jsx';
+import Arrange from '../bend/Arrange.jsx';
 
 const posts = getPosts();
 
@@ -24,8 +25,10 @@ const useClock = () => {
   return time;
 };
 
-const Block = ({ title, i, aside, children }) => (
-  <section className="block enter" style={{ '--i': i }} aria-labelledby={`h-${title}`}>
+// `id` and `tools` come from Arrange, when visitors can rearrange the page.
+const Block = ({ title, i, aside, id, tools, children }) => (
+  <section className="block enter" style={{ '--i': i }} aria-labelledby={`h-${title}`} data-block={id}>
+    {tools}
     <div className="block-head">
       <h2 id={`h-${title}`} className="block-title">{title}</h2>
       {aside}
@@ -67,48 +70,50 @@ const HomePage = () => {
         </nav>
       </header>
 
-      <Block title="Systems" i={1}>
-        <ul className="systems">
-          {featured.map((s) => {
-            const inner = (
-              <>
-                <span className="system-top">
-                  <span className="system-name">{s.name}</span>
-                  <span className="meta">{s.since}</span>
-                </span>
-                <span className="system-what">{s.what}</span>
-                <span className="system-score">{s.score}</span>
-              </>
-            );
-            return (
-              <li key={s.name}>
-                {s.url ? (
-                  <a className="system is-link" href={s.url} {...ext}>{inner}</a>
-                ) : (
-                  <div className="system">{inner}</div>
-                )}
+      <Arrange>
+        <Block key="systems" title="Systems" i={1}>
+          <ul className="systems">
+            {featured.map((s) => {
+              const inner = (
+                <>
+                  <span className="system-top">
+                    <span className="system-name">{s.name}</span>
+                    <span className="meta">{s.since}</span>
+                  </span>
+                  <span className="system-what">{s.what}</span>
+                  <span className="system-score">{s.score}</span>
+                </>
+              );
+              return (
+                <li key={s.name}>
+                  {s.url ? (
+                    <a className="system is-link" href={s.url} {...ext}>{inner}</a>
+                  ) : (
+                    <div className="system">{inner}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Block>
+
+        <Block key="log" title="Log" i={2} aside={<Link to="/log" className="block-more">Full log →</Link>}>
+          <LogList entries={log} />
+        </Block>
+
+        <Block key="writing" title="Writing" i={3}>
+          <ul className="list">
+            {posts.map((post) => (
+              <li key={post.slug}>
+                <Link to={`/posts/${post.slug}`} className="list-row">
+                  <span className="list-title">{post.title}</span>
+                  <span className="list-date">{formatDate(post.date, { month: 'short', year: 'numeric' })}</span>
+                </Link>
               </li>
-            );
-          })}
-        </ul>
-      </Block>
-
-      <Block title="Log" i={2} aside={<Link to="/log" className="block-more">Full log →</Link>}>
-        <LogList entries={log} />
-      </Block>
-
-      <Block title="Writing" i={3}>
-        <ul className="list">
-          {posts.map((post) => (
-            <li key={post.slug}>
-              <Link to={`/posts/${post.slug}`} className="list-row">
-                <span className="list-title">{post.title}</span>
-                <span className="list-date">{formatDate(post.date, { month: 'short', year: 'numeric' })}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Block>
+            ))}
+          </ul>
+        </Block>
+      </Arrange>
 
       <footer className="foot enter" style={{ '--i': 4 }}>
         <p>

@@ -6,6 +6,7 @@ import { formatDate, getPosts } from '../lib/posts.js';
 import { updated } from '../data/now.js';
 import NowList from './NowList.jsx';
 import Popover, { OfficeCard } from './Popover.jsx';
+import Arrange from '../bend/Arrange.jsx';
 
 const posts = getPosts();
 
@@ -25,8 +26,10 @@ const useClock = () => {
   return time;
 };
 
-const Section = ({ title, i, children }) => (
-  <section className="section enter" style={{ '--i': i }}>
+// `id` and `tools` come from Arrange, when visitors can rearrange the page.
+const Section = ({ title, i, id, tools, children }) => (
+  <section className="section enter" style={{ '--i': i }} data-block={id}>
+    {tools}
     <h2 className="section-title">{title}</h2>
     <div className="section-body">{children}</div>
   </section>
@@ -49,43 +52,45 @@ const ClassicHomePage = () => {
         </p>
       </header>
 
-      <Section title="Today" i={1}>
-        <div className="prose">
-          <p>
-            I work on backend and data at a{' '}
-            <Popover label="stealth startup"><OfficeCard /></Popover> in Bengaluru. I like building products that make me
-            curious, and I'm always learning, lately about the experience layer on top of the systems.
+      <Arrange>
+        <Section key="today" title="Today" i={1}>
+          <div className="prose">
+            <p>
+              I work on backend and data at a{' '}
+              <Popover label="stealth startup"><OfficeCard /></Popover> in Bengaluru. I like building products that make me
+              curious, and I'm always learning, lately about the experience layer on top of the systems.
+            </p>
+            <p>I care about discipline and consistency. Up at six most days, a little better every day.</p>
+          </div>
+        </Section>
+
+        <Section key="now" title="Now" i={2}>
+          <NowList />
+          <Link to="/now" className="more-link">Updated {updated} →</Link>
+        </Section>
+
+        <Section key="writing" title="Writing" i={3}>
+          <ul className="list">
+            {posts.map((post) => (
+              <li key={post.slug}>
+                <Link to={`/posts/${post.slug}`} className="list-row">
+                  <span className="list-title">{post.title}</span>
+                  <span className="list-date">{formatDate(post.date, { month: 'short', year: 'numeric' })}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section key="elsewhere" title="Elsewhere" i={4}>
+          <p className="prose">
+            <a className="inline-link" href="https://twitter.com/ayerajath" {...ext}>X</a>,{' '}
+            <a className="inline-link" href="https://www.linkedin.com/in/rajathaithal/" {...ext}>LinkedIn</a>,{' '}
+            <a className="inline-link" href="https://www.github.com/ayerajath" {...ext}>GitHub</a>, or say hi at{' '}
+            <a className="inline-link" href="mailto:rajathaithal@gmail.com">rajathaithal@gmail.com</a>.
           </p>
-          <p>I care about discipline and consistency. Up at six most days, a little better every day.</p>
-        </div>
-      </Section>
-
-      <Section title="Now" i={2}>
-        <NowList />
-        <Link to="/now" className="more-link">Updated {updated} →</Link>
-      </Section>
-
-      <Section title="Writing" i={3}>
-        <ul className="list">
-          {posts.map((post) => (
-            <li key={post.slug}>
-              <Link to={`/posts/${post.slug}`} className="list-row">
-                <span className="list-title">{post.title}</span>
-                <span className="list-date">{formatDate(post.date, { month: 'short', year: 'numeric' })}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section title="Elsewhere" i={4}>
-        <p className="prose">
-          <a className="inline-link" href="https://twitter.com/ayerajath" {...ext}>X</a>,{' '}
-          <a className="inline-link" href="https://www.linkedin.com/in/rajathaithal/" {...ext}>LinkedIn</a>,{' '}
-          <a className="inline-link" href="https://www.github.com/ayerajath" {...ext}>GitHub</a>, or say hi at{' '}
-          <a className="inline-link" href="mailto:rajathaithal@gmail.com">rajathaithal@gmail.com</a>.
-        </p>
-      </Section>
+        </Section>
+      </Arrange>
     </>
   );
 };

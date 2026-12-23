@@ -37,6 +37,20 @@ npm run dev
 
 The application will be available at `http://localhost:3000`
 
+### Bend this site (prototype)
+
+Visitors can reshape the site and play the homepage as a platform game. It is
+off by default, behind a build flag:
+
+```bash
+VITE_FLAG_BEND=true npm run dev
+```
+
+Add `VITE_FLAG_WORKLOG=true` to see it on the redesigned homepage. To turn it on
+for the live site, set the repository variable `VITE_FLAG_BEND` to `true` and
+re-run the deploy workflow. The code is in `src/bend`; `npm test` checks the
+recipe format, share links and typed phrases.
+
 ### Building for Production
 
 ```bash
