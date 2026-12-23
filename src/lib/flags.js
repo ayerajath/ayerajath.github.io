@@ -8,9 +8,9 @@
 //                  GitHub (Settings → Secrets and variables → Actions →
 //                  Variables), then re-run the deploy workflow.
 //
-// BEND: visitors can reshape the site and play it as a game (see src/bend). Off
-// by default. Same switches as above, with VITE_FLAG_BEND. Works with either
-// homepage, so it can be on while WORKLOG is off.
+// BEND: visitors can reshape the site and play it as a game (see src/bend). ON
+// by default; set VITE_FLAG_BEND to false, in the same places as above, to turn
+// it off. Works with either homepage, so it can be on while WORKLOG is off.
 // eslint-disable-next-line no-undef -- defined in vite.config.js
 export const WORKLOG = __FLAG_WORKLOG__;
 // eslint-disable-next-line no-undef -- defined in vite.config.js
