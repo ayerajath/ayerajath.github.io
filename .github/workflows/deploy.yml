@@ -30,7 +30,6 @@ jobs:
           VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
           # Feature flags: set as repository variables (Settings → Secrets and variables → Actions → Variables)
           VITE_FLAG_WORKLOG: ${{ vars.VITE_FLAG_WORKLOG }}
-          VITE_FLAG_BEND: ${{ vars.VITE_FLAG_BEND }}
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
