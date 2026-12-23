@@ -8,11 +8,13 @@ const JUMP = 735;
 const SPEED = 270;
 const PLAYER = 30;
 const COIN = 7;
+const CHASERS = 3;
+const DROPPED = 2; // coins lost to a chaser
 const FILM = { w: 32, h: 48 };
 
 const ITEMS = '[data-block] h2, .system, .log-row, .list-row, .now-row';
 const TEXT = 'h1, h2, p, .list-row, .log-row, .now-row, .system, .hero-links a';
-const BOXES = '.system, .hero-photo, .intro-photo';
+const BOXES = '.dot.is-on, .shelf img, .duel-film, .system, .hero-photo, .intro-photo';
 const SKIP = '.pop-card, .bend-tools, .sr-only';
 
 // One rect per visible line of text inside `el`.
@@ -131,9 +133,10 @@ export const createGame = ({ canvas, main, films, getRules, onChange }) => {
       total: coins.length,
       time: Math.floor(run.time),
       won: run.won,
+      exact: run.time,
       boosted: player.boost > 0,
     };
-    const key = JSON.stringify(now);
+    const key = JSON.stringify({ ...now, exact: 0 });
     if (key !== hud) onChange(now);
     hud = key;
   };
@@ -148,11 +151,13 @@ export const createGame = ({ canvas, main, films, getRules, onChange }) => {
   };
 
   const hit = () => {
-    player.safe = 1.5;
+    player.safe = 2;
     player.vy = -420;
     player.on = null;
     burst(player.x, player.y - 15, colors.muted, 12);
-    if (!run.won) coins.filter((c) => c.taken).slice(-3).forEach((c) => { c.taken = false; });
+    // The nearest coins fall out, so getting them back is a scramble, not a trek.
+    const far = (c) => Math.hypot(c.x - player.x, c.y - player.y);
+    if (!run.won) coins.filter((c) => c.taken).sort((a, b) => far(a) - far(b)).slice(0, DROPPED).forEach((c) => { c.taken = false; });
     marks();
     reels.forEach(scatter);
   };
@@ -160,6 +165,7 @@ export const createGame = ({ canvas, main, films, getRules, onChange }) => {
   const moveFilms = (rules, size) => {
     if (rules.films === 'off') return;
     reels.forEach((reel, i) => {
+      if (rules.films === 'chase' && i >= CHASERS) return;
       if (reel.away > 0) {
         reel.away -= STEP;
         return;
@@ -282,7 +288,7 @@ export const createGame = ({ canvas, main, films, getRules, onChange }) => {
     });
 
     if (rules.films !== 'off') {
-      for (const reel of reels) {
+      for (const reel of rules.films === 'chase' ? reels.slice(0, CHASERS) : reels) {
         if (reel.away > 0) continue;
         const x = reel.x - FILM.w / 2;
         const y = reel.y - FILM.h / 2;
@@ -315,6 +321,14 @@ export const createGame = ({ canvas, main, films, getRules, onChange }) => {
     ctx.rotate((player.vx / 1600) * (player.on ? 1 : 0.6));
     ctx.scale(player.facing * (1 + player.squash), 1 - player.squash);
     if (face.complete && face.naturalWidth) {
+      // A rim, so the black ears show up on dark pages.
+      ctx.strokeStyle = colors.muted;
+      ctx.lineWidth = 2;
+      for (const ear of [-0.273, 0.273]) {
+        ctx.beginPath();
+        ctx.arc(size * ear, -size * 0.81, size * 0.172, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       // The face fills 64% of the icon's box; crop to it so feet meet the ledge.
       ctx.drawImage(face, 0.18 * face.naturalWidth, 0.2 * face.naturalHeight, 0.64 * face.naturalWidth, 0.66 * face.naturalHeight, -size / 2, -size, size, size);
     } else {

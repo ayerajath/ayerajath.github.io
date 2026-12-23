@@ -19,8 +19,26 @@ export const RANGES = {
   player: [0.6, 2.5],
 };
 
-// Every block on either homepage (classic and worklog).
-export const BLOCKS = ['today', 'now', 'systems', 'log', 'writing', 'elsewhere'];
+// Blocks visitors can add to the page (see Extras.jsx).
+export const EXTRAS = ['films', 'duel', 'doodle'];
+
+// Every block on either homepage (classic and worklog), plus the extras.
+export const BLOCKS = ['today', 'now', 'systems', 'log', 'writing', 'elsewhere', ...EXTRAS];
+
+// The doodle is a grid of on/off cells, packed four to a hex digit.
+export const DOODLE = { cols: 24, rows: 8 };
+const DRAWING = /* @__PURE__ */ new RegExp(`^[0-9a-f]{${(DOODLE.cols * DOODLE.rows) / 4}}$`);
+export const EMPTY = /* @__PURE__ */ '0'.repeat((DOODLE.cols * DOODLE.rows) / 4);
+
+export const cells = (doodle) =>
+  [...(doodle || EMPTY)].flatMap((d) => [8, 4, 2, 1].map((bit) => (parseInt(d, 16) & bit) > 0));
+export const pack = (on) => {
+  let out = '';
+  for (let i = 0; i < on.length; i += 4) {
+    out += (on[i] * 8 + on[i + 1] * 4 + on[i + 2] * 2 + on[i + 3] * 1).toString(16);
+  }
+  return out;
+};
 
 export const DEFAULT = Object.freeze({
   theme: 'auto',
@@ -32,6 +50,8 @@ export const DEFAULT = Object.freeze({
   size: 1,
   order: Object.freeze([]), // blocks not listed keep their usual place, after these
   hidden: Object.freeze([]),
+  added: Object.freeze([]), // extra blocks on the page
+  doodle: '', // the drawing, as hex digits
   gravity: 1,
   speed: 1,
   jump: 1,
@@ -45,6 +65,8 @@ const blocks = (list) => (Array.isArray(list) ? [...new Set(list)].filter((b) =>
 export const clean = (raw) => {
   const from = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const out = { ...DEFAULT, order: blocks(from.order), hidden: blocks(from.hidden) };
+  out.added = blocks(from.added).filter((b) => EXTRAS.includes(b));
+  if (typeof from.doodle === 'string' && DRAWING.test(from.doodle) && from.doodle !== EMPTY) out.doodle = from.doodle;
   for (const [key, allowed] of Object.entries(OPTIONS)) {
     if (allowed.includes(from[key])) out[key] = from[key];
   }
@@ -60,6 +82,15 @@ export const diff = (recipe) =>
   Object.fromEntries(
     Object.entries(clean(recipe)).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(DEFAULT[k]))
   );
+
+// Put an extra at the top of the page, or take it off again.
+export const add = (recipe, id) => ({
+  added: [...new Set([...recipe.added, id])],
+  hidden: recipe.hidden.filter((b) => b !== id),
+  order: [id, ...recipe.order.filter((b) => b !== id)],
+});
+export const remove = (recipe, id) =>
+  EXTRAS.includes(id) ? { added: recipe.added.filter((b) => b !== id) } : { hidden: [...recipe.hidden, id] };
 
 export const isBent = (recipe) => Object.keys(diff(recipe)).length > 0;
 
@@ -97,6 +128,7 @@ export const surprise = () =>
     layout: pick(OPTIONS.layout),
     motion: pick(OPTIONS.motion),
     background: pick(OPTIONS.background),
+    added: [pick(EXTRAS)],
     order: [...BLOCKS].sort(() => Math.random() - 0.5),
     gravity: 0.3 + Math.random() * 1.2,
     films: pick(['boost', 'chase']),

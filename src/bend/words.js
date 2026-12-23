@@ -1,11 +1,12 @@
 // Turns a typed phrase into a bend by matching words. This is not AI: it knows a
 // fixed vocabulary and says so when nothing matches. A model could replace
 // `interpret` later, as long as its answer still goes through `clean`.
-import { BLOCKS, clean } from './recipe.js';
+import { add, BLOCKS, clean, EXTRAS, remove } from './recipe.js';
 
 const HUES = { red: 25, orange: 50, yellow: 95, gold: 85, green: 145, teal: 185, blue: 250, purple: 300, pink: 350 };
+const HOME = BLOCKS.filter((b) => !EXTRAS.includes(b));
 const NAMES = { system: 'systems', project: 'systems', projects: 'systems', post: 'writing', posts: 'writing', blog: 'writing', contact: 'elsewhere', links: 'elsewhere', about: 'today' };
-const BLOCK = `(${[...BLOCKS, ...Object.keys(NAMES)].sort((a, b) => b.length - a.length).join('|')})`;
+const BLOCK = `(${[...HOME, ...Object.keys(NAMES)].sort((a, b) => b.length - a.length).join('|')})`;
 const block = (word) => NAMES[word] || word;
 const HUE = Object.keys(HUES).join('|');
 
@@ -49,9 +50,15 @@ const RULES = [
   [/\b(no|remove|without) (films|movies|enemies)\b/, () => ({ films: 'off' })],
   [/\b(friendly|helpful|nice) (films|movies)\b/, () => ({ films: 'boost' })],
 
+  // Make something new.
+  [/\b(add|give me|make|show|build|put)\b.*\b(shelf|posters|(films?|movies?)(?!.*\b(chase|background|wall|night|duel|game|quiz)))\b/, (r) => add(r, 'films')],
+  [/^(?!.*\b(hide|remove|delete)\b).*\b(duel|quiz|versus|which film|guess)\b/, (r) => add(r, 'duel')],
+  [/^(?!.*\b(hide|remove|delete)\b).*\b(doodle|draw|drawing|sketch|paint|canvas)\b/, (r) => add(r, 'doodle')],
+  [/\b(?:hide|remove|delete) (?:the |my )?(films|duel|doodle)\b/, (r, m) => remove({ ...r }, m[1])],
+
   [new RegExp(`\\b(?:hide|remove|without|no) (?:the |my )?${BLOCK}\\b`, 'g'), (r, m) => ({ hidden: [...r.hidden, block(m[1])] })],
   [new RegExp(`\\bshow (?:the |my )?${BLOCK}\\b`, 'g'), (r, m) => ({ hidden: r.hidden.filter((b) => b !== block(m[1])) })],
-  [new RegExp(`\\b(?:only|just) (?:the |show )?${BLOCK}\\b`), (r, m) => ({ hidden: BLOCKS.filter((b) => b !== block(m[1])) })],
+  [new RegExp(`\\b(?:only|just) (?:the |show )?${BLOCK}\\b`), (r, m) => ({ hidden: HOME.filter((b) => b !== block(m[1])), added: [] })],
   [/\bshow everything\b/, () => ({ hidden: [] })],
   [new RegExp(`\\b${BLOCK} (?:first|on top|at the top)\\b`), (r, m) => ({ order: [block(m[1]), ...(r.order.length ? r.order : BLOCKS).filter((b) => b !== block(m[1]))] })],
   [new RegExp(`\\b${BLOCK} (?:last|at the (?:bottom|end))\\b`), (r, m) => ({ order: [...(r.order.length ? r.order : BLOCKS).filter((b) => b !== block(m[1])), block(m[1])] })],

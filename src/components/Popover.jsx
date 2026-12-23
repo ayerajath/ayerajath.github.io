@@ -6,6 +6,7 @@ import './Popover.css';
 const Popover = ({ label, children }) => {
   const [open, setOpen] = useState(false);
   const [below, setBelow] = useState(false);
+  const [left, setLeft] = useState(null);
   const rootRef = useRef(null);
   const cardRef = useRef(null);
   const closeTimer = useRef(null);
@@ -16,7 +17,10 @@ const Popover = ({ label, children }) => {
     clearTimeout(closeTimer.current);
     if (!open) openedAt.current = Date.now();
     // Open below the word when there is no room above it.
-    const top = rootRef.current.getBoundingClientRect().top;
+    const { top, left: x } = rootRef.current.getBoundingClientRect();
+    // Slide it left when it would run off the right side of a phone.
+    const room = document.documentElement.clientWidth - 16 - (cardRef.current?.offsetWidth || 0) - x;
+    setLeft(room < -12 ? room : null);
     setBelow(top < (cardRef.current?.offsetHeight || 0) + 24);
     setOpen(true);
   };
@@ -65,6 +69,7 @@ const Popover = ({ label, children }) => {
         ref={cardRef}
         id={id}
         role="group"
+        style={left === null ? undefined : { left }}
         className={`pop-card ${below ? 'is-below' : ''} ${open ? 'is-open' : ''}`}
       >
         {children}

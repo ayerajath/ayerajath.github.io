@@ -1,8 +1,12 @@
 // Puts the homepage blocks in the order the visitor's bend asks for, and in
 // "take apart" mode gives each one a handle and buttons to move or hide it.
-import React, { Children, cloneElement } from 'react';
+import React, { Children, cloneElement, lazy, Suspense } from 'react';
 import { BEND } from '../lib/flags.js';
+import { EXTRAS, remove } from './recipe.js';
 import { bend, useBend } from './store.js';
+
+const Extra = BEND ? lazy(() => import('./Extras.jsx')) : null;
+const EXTRA_TITLES = { films: 'Film shelf', duel: 'Film duel', doodle: 'Doodle' };
 
 const shown = () => [...document.querySelectorAll('[data-block]')];
 
@@ -52,7 +56,7 @@ const startDrag = (e, id, move) => {
   handle.addEventListener('pointercancel', finish);
 };
 
-const Tools = ({ id, name, ids, hidden, move }) => {
+const Tools = ({ id, name, ids, recipe, move }) => {
   const at = ids.indexOf(id);
   return (
     <div className="bend-tools" role="group" aria-label={`Arrange ${name}`}>
@@ -60,7 +64,7 @@ const Tools = ({ id, name, ids, hidden, move }) => {
       <span className="bend-handle" aria-hidden="true" onPointerDown={(e) => startDrag(e, id, move)}>⠿ {name}</span>
       <button type="button" aria-label={`Move ${name} up`} disabled={at === 0} onClick={() => move(id, ids[at - 1], false)}>↑</button>
       <button type="button" aria-label={`Move ${name} down`} disabled={at === ids.length - 1} onClick={() => move(id, ids[at + 1], true)}>↓</button>
-      <button type="button" aria-label={`Hide ${name}`} onClick={() => bend({ hidden: [...hidden, id] })}>✕</button>
+      <button type="button" aria-label={`Hide ${name}`} onClick={() => bend(remove(recipe, id))}>✕</button>
     </div>
   );
 };
@@ -69,7 +73,12 @@ const Bendable = ({ children }) => {
   const { recipe, apart } = useBend();
 
   // Children.toArray prefixes keys with ".$"; the original key is the block id.
-  const all = Children.toArray(children).map((child) => ({ child, id: child.key.replace(/^\.\$/, '') }));
+  const own = Children.toArray(children).map((child) => ({ child, id: child.key.replace(/^\.\$/, '') }));
+  const extras = EXTRAS.filter((id) => recipe.added.includes(id)).map((id) => ({
+    id,
+    child: <Extra key={id} title={EXTRA_TITLES[id]} />,
+  }));
+  const all = [...own, ...extras];
   const rank = ({ id }) => (recipe.order.includes(id) ? recipe.order.indexOf(id) : recipe.order.length);
   const sorted = [...all].sort((a, b) => rank(a) - rank(b));
   const visible = sorted.filter(({ id }) => !recipe.hidden.includes(id));
@@ -81,11 +90,15 @@ const Bendable = ({ children }) => {
     bend({ order });
   };
 
-  return visible.map(({ child, id }) =>
+  const page = visible.map(({ child, id }) =>
     cloneElement(child, {
       id,
-      tools: apart ? <Tools id={id} name={child.props.title} ids={ids} hidden={recipe.hidden} move={move} /> : null,
+      tools: apart ? <Tools id={id} name={child.props.title} ids={ids} recipe={recipe} move={move} /> : null,
     })
+  );
+  // Each extra waits on its own, so adding one never blanks the page.
+  return page.map((block) =>
+    block.type === Extra ? <Suspense key={block.key} fallback={null}>{block}</Suspense> : block
   );
 };
 
